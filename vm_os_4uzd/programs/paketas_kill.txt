@@ -1,0 +1,10 @@
+; KILL demonstracija: amzinas ciklas, kuri nutraukia operatorius.
+$JOB
+ID 0777
+PAGES 02
+DATASEG 00
+DW 1
+CODESEG 10
+JM10
+HALT
+$END

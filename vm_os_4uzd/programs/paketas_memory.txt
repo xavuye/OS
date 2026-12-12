@@ -1,0 +1,74 @@
+; Atminties trukumo demonstracija.
+; Kiekviena uzduotis uzima 15 puslapiu + puslapiu lentele = 16 bloku.
+; I 64 blokus telpa tik keturios VM, penktoji lieka diske ir laukia,
+; kol kuri nors VM baigs darba ir atlaisvins savo blokus.
+$JOB
+ID 3000
+PAGES 15
+DATASEG 00
+DW 1000
+DW 1
+CODESEG 10
+LA00
+LB01
+SUB
+JG12
+PD00
+HALT
+$END
+$JOB
+ID 3001
+PAGES 15
+DATASEG 00
+DW 1000
+DW 1
+CODESEG 10
+LA00
+LB01
+SUB
+JG12
+PD00
+HALT
+$END
+$JOB
+ID 3002
+PAGES 15
+DATASEG 00
+DW 1000
+DW 1
+CODESEG 10
+LA00
+LB01
+SUB
+JG12
+PD00
+HALT
+$END
+$JOB
+ID 3003
+PAGES 15
+DATASEG 00
+DW 1000
+DW 1
+CODESEG 10
+LA00
+LB01
+SUB
+JG12
+PD00
+HALT
+$END
+$JOB
+ID 3004
+PAGES 15
+DATASEG 00
+DW 1000
+DW 1
+CODESEG 10
+LA00
+LB01
+SUB
+JG12
+PD00
+HALT
+$END
