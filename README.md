@@ -1,6 +1,16 @@
-# 2 laboratorinis darbas – atsiskaitymo atmintinė
+# 4 laboratorinis darbas – atsiskaitymo atmintinė
 
 „Virtualios ir realios mašinos realizacija“, 5 variantas (paketinė OS).
+
+> **Nauja nuo šios versijos.** Pagrindinė OS dabar yra pilna procesinė realizacija
+> (`kernel.py`, `mos.py`, `disk_catalog.py`; perrašyti `gui.py` ir `cli.py`).
+> Naujos komandos: `python vm_os_new/gui.py`, `python vm_os_new/cli.py`,
+> `python -B -m unittest discover -s tests -v` (70 testų).
+> Kas pridėta nuo pradinės versijosb (2 LABORO) – [CHANGES.md](CHANGES.md).
+> Toliau esantis pradinis tekstas paliktas kaip išsamus žemo lygio paaiškinimas;
+> jame minimi `vm_os/` keliai ir senojo GUI mygtukai yra istoriniai.
+> Pilnas naujos realizacijos aprašymas – 8 skyriuje.
+
 Visi skaičiai žemiau gauti tikrai paleidus šią versiją. GUI ir CLI paleidžiami su `seed=42`, todėl, atliekant veiksmus ta pačia tvarka, blokų numeriai sutaps.
 
 ## 1. Paleidimas
@@ -214,7 +224,7 @@ CODESEG 10
 ### `control_program.py` – OS
 - **`_supervisor` + `@os_entry`** (14–47): vienintelis įėjimas į OS. Įeinant MODE=SUPERVISOR, išeinant USER, jei yra VM. Atsakymas į 6 pastabą.
 - **`load_package_text` → `store_job_on_disk` → `create_vm`** (83, 54, 150): užduoties kelias flash → diskas → atmintis, su atšaukimu klaidos atveju.
-- **`page_table`, `vm_translate`, `vm_read`** (113–126): OS žiūri į **neaktyvios** VM atmintį per jos pačios PTR. Apsauga nuo klaidos, kai „svetima VM skaitė aktyviosios atmintį“.
+- **`page_table`, `vm_translate`, `vm_read`** (113–126): OS žiūri į **neaktyvios** VM atmintį per jos pačią PTR. Apsauga nuo klaidos, kai „svetima VM skaitė aktyviosios atmintį“.
 - **`switch`** (354): konteksto perjungimas, naujas kvantas.
 - **`_fork`** (378), **`_service_io`** (412): SI aptarnavimas.
 - **`handle_interrupt`** (443): pagrindinė funkcija, 4 žingsniai (žr. §2). Atsakymas į 1 ir 5 pastabas.
@@ -282,3 +292,45 @@ CODESEG 10
 - **Kodo apsauga** remiasi kodo adresų sąrašu iš užduoties antraštės. Atskiro aparatinio apsaugos bito projekte nėra.
 - **`seed=42`** – blokai parenkami atsitiktinai, bet paleidimas atkuriamas demonstracijai. Be seed kiekvienas paleidimas duotų kitokį išdėstymą.
 - **Kanalas sinchroninis**: perdavimas įvyksta iš karto, be įvedimo/išvedimo pabaigos pertraukimo. Ataskaitos §1.6: „kanalų įrenginys neturi atskiro procesoriaus“.
+
+---
+
+## 8. Papildymas: pilna procesinė MOS realizacija
+
+Šiame skyriuje aprašyta tai, kas pridėta įgyvendinant visą ataskaitos projektą. Išsamus pakeitimų sąrašas – [CHANGES.md](CHANGES.md). PDF ataskaita nekeista.
+
+### 8.1. Nauji moduliai ir failai
+| Failas | Paskirtis |
+|---|---|
+| `kernel.py` | proceso ir resurso deskriptoriai, 5 būsenos, proceso/resurso primityvai, paskirstytojas, prioritetinis planuotojas, generatorinė proceso aplinka |
+| `mos.py` | 10 procesų programos (StartStop, ReadFromFlash, JCL, JobToDisk, MainProc, JobGovernor, Loader, Interrupt, PrintLine, VirtualMachine), 15 resursų, visas užduoties kelias |
+| `disk_catalog.py` | disko failų sistema: FAT blokai 0–7, katalogas 8–15, duomenys 16–127, STATE=DISK/LOAD |
+| `programs/paketas_demo.txt` | 4 faktorialai (1000–1003) ir FORK užduotis (2000) |
+| `programs/paketas_memory.txt` | 5 užduotys po PAGES=15 – atminties trūkumo ir eilės demonstracija |
+| `programs/paketas_kill.txt` | amžinas ciklas 0777 – operatoriaus KILL demonstracija |
+
+### 8.2. Procesai, prioritetai, resursai
+- Prioritetai: StartStop 99, Interrupt 90, JobGovernor 80, Loader 75, PrintLine 70, MainProc 65, JCL 55, ReadFromFlash 50, JobToDisk 10, VirtualMachine 10.
+- 15 resursų: 4 statiniai (Vartotojo atmintis 64, Išorinė atmintis 112, Disko katalogo įrašas 16, Kanalo įrenginys 1) ir 11 dinaminių pranešimų resursų.
+- Veikia visi primityvai: kurti/naikinti/stabdyti/aktyvuoti procesą, atiduoti procesorių; kurti/naikinti/prašyti/atlaisvinti resursą; paskirstytojas aptarnauja laukiančiuosius atvykimo tvarka ir praleidžia netinkamus.
+- VM bendradarbiauja Round Robin principu pagal TI kvantą; vienas branduolio žingsnis = vienas proceso kreipinys į primityvą.
+- VirtualMachine komandos vykdomos po vieną (`vm_run` primityvas), todėl Step režime matosi kiekviena VM komanda ir kiekvienas OS veiksmas.
+
+### 8.3. Kaip paleisti ir ką parodyti
+1. `python vm_os_new/gui.py` – sistema paleidžiama automatiškai: 8 permanentiniai procesai, 15 resursų, suformatuotas diskas.
+2. **Load paketas** → `vm_os_new/programs/paketas_demo.txt`, tada **Run**. Rezultatai: 5!–8! (120, 720, 5040, 40320), FORK vaikas 9001.
+3. **Flash+** → `1,2,…,16`, tada `prog3_fork_io.txt` – GD/PD per flash.
+4. `paketas_memory.txt` – penktoji VM laukia diske, kol atsilaisvina 16 blokų.
+5. `paketas_kill.txt` – **Kill VM** nutraukia amžiną ciklą.
+6. **MOS pabaiga** – StartStop sunaikina procesus ir resursus.
+
+### 8.4. Kas pakeista senuose moduliuose
+- `real_machine.py`: du supervizorinės atminties buferiai (0 – puslapiams/spausdintuvui, 1 – FAT/katalogui).
+- `virtual_machine.py`: VM deskriptoriuje saugomas TI, įkeliamas/išsaugomas per konteksto perjungimą.
+- `loader.py`: pridėtas `split_package` fragmentų skaidymui.
+- `gui.py`, `cli.py`: perrašyti naujam procesiniam branduoliui (procesų/resursų lentelės, VM/RM atmintis, katalogas, spausdintuvas).
+- `control_program.py` paliktas kaip senas tiesioginio valdymo variklis; juo naudojasi 47 emuliatoriaus regresiniai testai.
+
+### 8.5. Testai
+- Iš viso **70 testų**: 47 emuliatoriaus (RM/VM/loader/ControlProgram), 21 naujas MOS testas (branduolys, resursai, FAT, eilės, FORK, PI, KILL), 2 GUI testai.
+- Komanda: `python -B -m unittest discover -s tests -v`. Visi praeina.
